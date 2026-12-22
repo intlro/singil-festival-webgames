@@ -1,0 +1,1672 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>매스 서바이벌: 연산 디펜스 (Math Survival)</title>
+    <style>
+      :root {
+        --bg-dark: #070b14;
+        --panel-bg: rgba(15, 23, 42, 0.78);
+        --border-glow: rgba(56, 189, 248, 0.45);
+        --accent-cyan: #38bdf8;
+        --accent-yellow: #facc15;
+        --accent-green: #22c55e;
+        --accent-red: #ef4444;
+        --accent-purple: #a78bfa;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background:
+          radial-gradient(
+            circle at 20% 20%,
+            rgba(56, 189, 248, 0.14),
+            transparent 40%
+          ),
+          radial-gradient(
+            circle at 80% 80%,
+            rgba(139, 92, 246, 0.14),
+            transparent 40%
+          ),
+          var(--bg-dark);
+        color: #f8fafc;
+        text-align: center;
+        font-family:
+          "Pretendard", "Apple SD Gothic Neo", "Segoe UI", sans-serif;
+        overflow: hidden;
+        user-select: none;
+      }
+
+      /* 공통 글래스모피즘 패널 */
+      #startScreen,
+      #levelUpModal,
+      #pauseModal,
+      #gameOverOverlay,
+      #gameClearOverlay,
+      #helpModal,
+      #augModal,
+      #rankModal,
+      #nameModal {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: var(--panel-bg);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1.5px solid var(--border-glow);
+        border-radius: 20px;
+        box-shadow:
+          0 20px 50px rgba(0, 0, 0, 0.6),
+          0 0 30px rgba(56, 189, 248, 0.18);
+        z-index: 20;
+      }
+
+      #startScreen {
+        padding: 30px 32px;
+        width: 740px;
+        max-width: 94vw;
+        z-index: 10;
+      }
+
+      h1 {
+        margin: 0 0 6px;
+        font-size: 38px;
+        font-weight: 900;
+        letter-spacing: 2px;
+        background: linear-gradient(90deg, #38bdf8, #facc15, #a78bfa);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.35));
+      }
+
+      .subtitle {
+        font-size: 14px;
+        color: #94a3b8;
+        margin-bottom: 20px;
+      }
+
+      .section-title {
+        font-size: 13px;
+        margin: 16px 0 8px;
+        color: #cbd5e1;
+        text-align: left;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+      }
+
+      .btn-group {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+
+      button {
+        padding: 10px 16px;
+        border: 1.5px solid rgba(148, 163, 184, 0.25);
+        border-radius: 12px;
+        background: rgba(30, 41, 59, 0.85);
+        color: #f8fafc;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.18s ease;
+        font-size: 13px;
+      }
+
+      button:hover {
+        background: rgba(51, 65, 85, 0.95);
+        border-color: var(--accent-cyan);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(56, 189, 248, 0.2);
+      }
+
+      button.active {
+        background: linear-gradient(135deg, #0284c7, #2563eb);
+        border-color: var(--accent-yellow);
+        box-shadow: 0 0 18px rgba(250, 204, 21, 0.35);
+        color: #fff;
+      }
+
+      .btn-help {
+        background: linear-gradient(135deg, #7c3aed, #6d28d9);
+        border-color: #c4b5fd;
+      }
+      .btn-rank {
+        background: linear-gradient(135deg, #eab308, #ca8a04);
+        border-color: #fef08a;
+        color: #0f172a;
+      }
+      .btn-rank:hover {
+        color: #0f172a;
+        filter: brightness(1.08);
+      }
+      .btn-aug {
+        background: linear-gradient(135deg, #06b6d4, #0284c7);
+        border-color: #a5f3fc;
+      }
+
+      #startBtn {
+        margin-top: 16px;
+        width: 100%;
+        padding: 15px;
+        background: linear-gradient(135deg, #22c55e, #10b981);
+        font-size: 18px;
+        border-radius: 14px;
+        border: none;
+        color: #fff;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        box-shadow: 0 8px 24px rgba(34, 197, 94, 0.4);
+      }
+      #startBtn:hover {
+        transform: translateY(-2px) scale(1.01);
+        box-shadow: 0 12px 28px rgba(34, 197, 94, 0.55);
+      }
+
+      /* 상단 HUD */
+      #ui {
+        display: none;
+        position: absolute;
+        top: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 5;
+        width: 800px;
+        max-width: 94vw;
+        background: rgba(15, 23, 42, 0.72);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+        border-radius: 14px;
+        padding: 10px 16px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      }
+
+      .hud-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-weight: 700;
+        font-size: 14px;
+        margin-bottom: 6px;
+      }
+
+      .hud-badge {
+        background: rgba(30, 41, 59, 0.9);
+        padding: 3px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.2);
+      }
+
+      .bar-container {
+        width: 100%;
+        margin: 5px auto;
+        height: 11px;
+        background: rgba(30, 41, 59, 0.95);
+        border-radius: 999px;
+        overflow: hidden;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+      }
+
+      #hpBar {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, #ef4444, #f97316);
+        box-shadow: 0 0 10px rgba(239, 68, 68, 0.6);
+        transition: width 0.15s ease;
+      }
+
+      #expBar {
+        width: 0%;
+        height: 100%;
+        background: linear-gradient(90deg, #3b82f6, #38bdf8);
+        box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+        transition: width 0.15s ease;
+      }
+
+      canvas {
+        background: #0b1120;
+        border: 2px solid rgba(56, 189, 248, 0.45);
+        display: block;
+        margin: 0 auto;
+        border-radius: 16px;
+        box-shadow:
+          0 0 40px rgba(14, 165, 233, 0.22),
+          inset 0 0 30px rgba(0, 0, 0, 0.6);
+      }
+
+      #levelUpModal,
+      #pauseModal,
+      #gameOverOverlay,
+      #gameClearOverlay,
+      #helpModal,
+      #augModal,
+      #rankModal,
+      #nameModal {
+        display: none;
+        padding: 26px;
+        width: 640px;
+        max-width: 92vw;
+      }
+
+      #gameOverOverlay {
+        border-color: var(--accent-red);
+        box-shadow: 0 0 40px rgba(239, 68, 68, 0.35);
+      }
+      #gameClearOverlay {
+        border-color: var(--accent-green);
+        box-shadow: 0 0 40px rgba(34, 197, 94, 0.35);
+      }
+      #helpModal {
+        border-color: var(--accent-purple);
+        text-align: left;
+      }
+      #helpModal h2 {
+        color: var(--accent-purple);
+        margin-top: 0;
+        text-align: center;
+      }
+      #augModal {
+        border-color: #67e8f9;
+        text-align: left;
+      }
+      #augModal h2 {
+        color: #67e8f9;
+        margin-top: 0;
+        text-align: center;
+      }
+
+      .help-box {
+        background: rgba(30, 41, 59, 0.78);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+        font-size: 13px;
+        line-height: 1.65;
+      }
+      .help-box strong {
+        color: var(--accent-yellow);
+      }
+
+      #rankModal {
+        border-color: var(--accent-yellow);
+        width: 650px;
+      }
+      #rankModal h2 {
+        color: var(--accent-yellow);
+        margin-top: 0;
+      }
+      .rank-tab-group {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+        margin-bottom: 15px;
+      }
+      .rank-tab {
+        padding: 7px 14px;
+        font-size: 12px;
+        border-radius: 8px;
+      }
+
+      .rank-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+        font-size: 14px;
+        overflow: hidden;
+        border-radius: 10px;
+      }
+      .rank-table th,
+      .rank-table td {
+        padding: 11px;
+        border-bottom: 1px solid rgba(51, 65, 85, 0.8);
+        text-align: center;
+      }
+      .rank-table th {
+        background: rgba(30, 41, 59, 0.95);
+        color: var(--accent-yellow);
+        font-weight: 800;
+      }
+      .rank-table tr:hover {
+        background: rgba(51, 65, 85, 0.45);
+      }
+
+      #nameModal {
+        border-color: var(--accent-cyan);
+        width: 440px;
+      }
+      #nameModal h3 {
+        color: var(--accent-cyan);
+        margin-top: 0;
+        font-size: 20px;
+      }
+      .name-input {
+        width: 82%;
+        padding: 12px;
+        font-size: 16px;
+        border-radius: 10px;
+        border: 1.5px solid #475569;
+        background: rgba(15, 23, 42, 0.9);
+        color: #fff;
+        text-align: center;
+        margin: 14px 0;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+      }
+      .name-input:focus {
+        outline: none;
+        border-color: var(--accent-cyan);
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+      }
+
+      .skill-grid-5 {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .skill-card {
+        background: rgba(30, 41, 59, 0.85);
+        border: 1.5px solid rgba(148, 163, 184, 0.25);
+        padding: 12px 16px;
+        border-radius: 12px;
+        cursor: pointer;
+        text-align: left;
+        transition: all 0.18s ease;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .skill-card:hover {
+        background: rgba(51, 65, 85, 0.95);
+        border-color: var(--accent-yellow);
+        transform: translateX(6px);
+        box-shadow: 0 0 16px rgba(250, 204, 21, 0.2);
+      }
+      .skill-icon {
+        font-size: 26px;
+        min-width: 36px;
+        text-align: center;
+      }
+      .skill-info {
+        flex: 1;
+      }
+      .skill-title {
+        font-weight: 800;
+        color: var(--accent-yellow);
+        font-size: 15px;
+        margin-bottom: 3px;
+      }
+      .skill-desc {
+        font-size: 12.5px;
+        color: #cbd5e1;
+      }
+
+      /* 하단 키패드 */
+      #numpadContainer {
+        position: absolute;
+        bottom: 18px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 8px;
+        z-index: 6;
+        background: rgba(15, 23, 42, 0.82);
+        backdrop-filter: blur(10px);
+        padding: 10px 16px;
+        border-radius: 16px;
+        border: 1px solid rgba(56, 189, 248, 0.3);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      }
+      .num-btn {
+        width: 44px;
+        height: 44px;
+        font-size: 19px;
+        font-weight: 800;
+        border-radius: 10px;
+        border: 1.5px solid rgba(59, 130, 246, 0.5);
+        background: rgba(30, 41, 59, 0.9);
+        color: #f8fafc;
+        cursor: pointer;
+        transition: all 0.14s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .num-btn:hover {
+        background: #2563eb;
+        transform: translateY(-2px);
+      }
+      .num-btn.selected {
+        background: linear-gradient(135deg, #facc15, #f59e0b);
+        color: #0f172a;
+        border-color: #fff;
+        transform: scale(1.1);
+        box-shadow: 0 0 16px rgba(250, 204, 21, 0.8);
+      }
+
+      .restart-btn-group {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        margin-top: 22px;
+      }
+      .restart-btn {
+        padding: 11px 22px;
+        font-size: 15px;
+        border-radius: 10px;
+        border: none;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      .btn-green {
+        background: linear-gradient(135deg, #22c55e, #16a34a);
+        color: white;
+      }
+      .btn-gray {
+        background: #475569;
+        color: white;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="startScreen">
+      <h1>MATH SURVIVAL</h1>
+      <div class="subtitle">
+        숫자 탄환으로 적의 수식 정답을 맞혀 1분 동안 생존하세요!
+      </div>
+
+      <div class="btn-group">
+        <button class="btn-help" onclick="openHelp()">❓ 게임 설명</button>
+        <button class="btn-rank" onclick="openRank()">🏆 랭킹</button>
+        <button class="btn-aug" onclick="openAugHelp()">⚡ 증강 설명</button>
+      </div>
+
+      <div class="section-title">1. 난이도 선택</div>
+      <div class="btn-group" id="gradeGroup">
+        <button onclick="selectGrade(1)" id="grade-1">쉬움</button>
+        <button onclick="selectGrade(2)" id="grade-2" class="active">
+          중간
+        </button>
+        <button onclick="selectGrade(3)" id="grade-3">어려움</button>
+        <button
+          onclick="selectGrade(4)"
+          id="grade-4"
+          style="color: #f87171; border-color: rgba(239, 68, 68, 0.6)"
+        >
+          고난도
+        </button>
+      </div>
+
+      <div class="section-title">2. 캐릭터 전공 선택</div>
+      <div class="btn-group" id="charGroup">
+        <button onclick="selectChar('plus')" id="char-plus" class="active">
+          ➕ 덧셈 마스터 (이속/체력)
+        </button>
+        <button onclick="selectChar('multi')" id="char-multi">
+          ✖️ 곱셈 천재 (연사속도)
+        </button>
+        <button onclick="selectChar('solver')" id="char-solver">
+          🎯 올라운더 (관통 1회)
+        </button>
+      </div>
+
+      <button id="startBtn" onclick="promptPlayerMode()">
+        🎮 게임 시작하기
+      </button>
+    </div>
+
+    <!-- 프로필 설정 모달 -->
+    <div id="nameModal">
+      <h3>프로필 및 기록 설정</h3>
+      <p style="font-size: 13px; color: #cbd5e1">
+        랭킹에 등록할 닉네임을 입력하세요. (1분 클리어 시 등록)
+      </p>
+      <div>
+        <input
+          type="text"
+          id="playerNameInput"
+          class="name-input"
+          placeholder="닉네임 입력 (최대 8자)"
+          maxlength="8"
+        />
+      </div>
+      <div
+        style="
+          display: flex;
+          gap: 10px;
+          justify-content: center;
+          margin-top: 10px;
+        "
+      >
+        <button class="restart-btn btn-green" onclick="confirmStartGame(false)">
+          🏆 기록 도전
+        </button>
+        <button class="restart-btn btn-gray" onclick="confirmStartGame(true)">
+          👻 익명으로 플레이
+        </button>
+      </div>
+    </div>
+
+    <!-- 랭킹 모달 -->
+    <div id="rankModal">
+      <h2>🏆 난이도별 명예의 전당 (1분 클리어 성공자)</h2>
+      <div class="rank-tab-group" id="rankTabGroup">
+        <button class="rank-tab active" onclick="switchRankTab(1)" id="rtab-1">
+          쉬움
+        </button>
+        <button class="rank-tab" onclick="switchRankTab(2)" id="rtab-2">
+          중간
+        </button>
+        <button class="rank-tab" onclick="switchRankTab(3)" id="rtab-3">
+          어려움
+        </button>
+        <button
+          class="rank-tab"
+          onclick="switchRankTab(4)"
+          id="rtab-4"
+          style="color: #f87171"
+        >
+          고난도
+        </button>
+      </div>
+      <table class="rank-table">
+        <thead>
+          <tr>
+            <th>순위</th>
+            <th>닉네임</th>
+            <th>점수</th>
+            <th>달성일</th>
+          </tr>
+        </thead>
+        <tbody id="rankTableBody"></tbody>
+      </table>
+      <div style="text-align: center; margin-top: 20px">
+        <button class="restart-btn btn-green" onclick="closeRank()">
+          닫기
+        </button>
+      </div>
+    </div>
+
+    <!-- 게임 설명 모달 -->
+    <div id="helpModal">
+      <h2>🎮 게임 설명 & 규칙</h2>
+      <div class="help-box">
+        <strong>⏱️ 승리 및 종료 규칙:</strong><br />
+        • 제한 시간 <strong>1분 (60초)</strong> 동안 살아남으면
+        <strong>게임 성공</strong>으로 랭킹에 등록됩니다!<br />
+        • 1분이 되기 전에 체력이 0이 되면 게임 실패 처리되며 랭킹에 등록되지
+        않습니다.
+      </div>
+      <div class="help-box">
+        <strong>⌨️ 캐릭터 이동 :</strong><br />
+        • <strong>WASD</strong> 키 또는 <strong>방향키 (↑, ↓, ←, →)</strong>로
+        이동합니다.
+      </div>
+      <div class="help-box">
+        <strong>🔢 숫자 탄환 선택:</strong><br />
+        • 키보드 숫자 키 <strong>1 ~ 9</strong>를 누르거나 하단 키패드를 클릭해
+        정답 탄환을 변경하세요.
+      </div>
+      <div class="help-box">
+        <strong>🎯 정답 판정 원리:</strong><br />
+        • 다가오는 적 머리 위의 수식 빈칸(<strong>?</strong>)에 맞는 탄환 숫자를
+        발사해 맞히면 처치됩니다!
+      </div>
+      <div style="text-align: center; margin-top: 15px">
+        <button class="restart-btn btn-green" onclick="closeHelp()">
+          확인 및 닫기
+        </button>
+      </div>
+    </div>
+
+    <!-- 증강 설명 모달 -->
+    <div id="augModal">
+      <h2>⚡ 5대 증강(강화) 목록 안내</h2>
+      <div class="help-box">
+        <strong>💣 연쇄 정답 폭발:</strong> 적 처치 시 가장 가까운 적 1마리를
+        함께 제거합니다.
+      </div>
+      <div class="help-box">
+        <strong>👟 순발력 증가:</strong> 이동 속도가 15% 상승합니다.
+      </div>
+      <div class="help-box">
+        <strong>❤️ 체력 보충:</strong> 체력을 30 회복합니다.
+      </div>
+      <div class="help-box">
+        <strong>⭐ 질문!:</strong> 적의 공격을 1회 막아주는 보호막을 생성합니다.
+      </div>
+      <div class="help-box">
+        <strong>🥤 컨디션 up!:</strong> 최대 체력이 25 증가하고 체력을
+        회복합니다.
+      </div>
+      <div style="text-align: center; margin-top: 15px">
+        <button class="restart-btn btn-green" onclick="closeAugHelp()">
+          확인 및 닫기
+        </button>
+      </div>
+    </div>
+
+    <!-- 인게임 HUD -->
+    <div id="ui">
+      <div class="hud-row">
+        <span class="hud-badge"
+          >Lv. <span id="level" style="color: #38bdf8">1</span></span
+        >
+        <span class="hud-badge"
+          >⏱️
+          <span id="timerDisplay" style="color: #facc15; font-size: 15px"
+            >1:00</span
+          ></span
+        >
+        <span
+          >플레이어:
+          <span id="playerDisplay" style="color: #38bdf8">익명</span></span
+        >
+        <span>점수: <span id="score" style="color: #facc15">0</span></span>
+        <span class="hud-badge"
+          >탄환:
+          <span id="ammoDisplay" style="color: #facc15">[ 1 ]</span></span
+        >
+        <span
+          >HP: <span id="hpText">100/100</span>
+          <span id="shieldText" style="color: #38bdf8"></span
+        ></span>
+      </div>
+      <div class="bar-container"><div id="hpBar"></div></div>
+      <div class="bar-container"><div id="expBar"></div></div>
+    </div>
+
+    <!-- 하단 온스크린 숫자 키패드 -->
+    <div id="numpadContainer" style="display: none">
+      <div class="num-btn selected" onclick="selectAmmo(1)" id="num-1">1</div>
+      <div class="num-btn" onclick="selectAmmo(2)" id="num-2">2</div>
+      <div class="num-btn" onclick="selectAmmo(3)" id="num-3">3</div>
+      <div class="num-btn" onclick="selectAmmo(4)" id="num-4">4</div>
+      <div class="num-btn" onclick="selectAmmo(5)" id="num-5">5</div>
+      <div class="num-btn" onclick="selectAmmo(6)" id="num-6">6</div>
+      <div class="num-btn" onclick="selectAmmo(7)" id="num-7">7</div>
+      <div class="num-btn" onclick="selectAmmo(8)" id="num-8">8</div>
+      <div class="num-btn" onclick="selectAmmo(9)" id="num-9">9</div>
+    </div>
+
+    <div id="levelUpModal">
+      <h2 style="color: #facc15; margin-top: 0">MATH LEVEL UP!</h2>
+      <p style="font-size: 13px; color: #cbd5e1; margin-bottom: 8px">
+        원하는 증강을 선택하세요.
+      </p>
+      <div class="skill-grid-5" id="skillList"></div>
+    </div>
+
+    <div id="pauseModal">
+      <h2 style="color: #38bdf8; margin-top: 0">일시정지</h2>
+      <p style="font-size: 13px; color: #94a3b8; margin-bottom: 16px">
+        타이머가 정지된 상태입니다. (P 키로 재개)
+      </p>
+      <button class="restart-btn btn-green" onclick="togglePause()">
+        게임 재개
+      </button>
+    </div>
+
+    <!-- 게임 실패 팝업창 -->
+    <div id="gameOverOverlay">
+      <h2 style="color: #ef4444; font-size: 32px; margin-top: 0">
+        GAME OVER (실패)
+      </h2>
+      <p style="font-size: 15px; color: #cbd5e1">
+        1분을 버티지 못하고 적의 공격에 소진되었습니다...
+      </p>
+      <p style="font-size: 18px; color: #facc15" id="failScoreText">
+        획득 점수: 0
+      </p>
+      <div class="restart-btn-group">
+        <button class="restart-btn btn-green" onclick="startGameDirectly()">
+          다시 도전 (R)
+        </button>
+        <button class="restart-btn btn-gray" onclick="returnToMain()">
+          메인 화면으로
+        </button>
+      </div>
+    </div>
+
+    <!-- 게임 성공 팝업창 -->
+    <div id="gameClearOverlay">
+      <h2 style="color: #22c55e; font-size: 32px; margin-top: 0">
+        🎉 STAGE CLEAR (성공)!
+      </h2>
+      <p style="font-size: 15px; color: #cbd5e1">
+        축하합니다! 1분 동안 연산 디펜스에 성공했습니다!
+      </p>
+      <p
+        style="font-size: 20px; color: #facc15; font-weight: bold"
+        id="clearScoreText"
+      >
+        최종 점수: 0
+      </p>
+      <div class="restart-btn-group">
+        <button class="restart-btn btn-green" onclick="startGameDirectly()">
+          다시 하기 (R)
+        </button>
+        <button class="restart-btn btn-gray" onclick="returnToMain()">
+          메인 화면으로
+        </button>
+      </div>
+    </div>
+
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+    <script>
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      let selectedGrade = 2;
+      let selectedChar = "plus";
+      let currentAmmo = 1;
+      let currentPlayerName = "익명";
+      let isAnonymousMode = false;
+      let activeRankTab = 2;
+
+      const MAX_GAME_TIME = 60;
+      let gameStartTime = 0;
+      let pauseStartTime = 0; // 일시정지 시간 보정용
+      let elapsedTime = 0;
+
+      const forbiddenWords = [
+        "시발",
+        "새끼",
+        "병신",
+        "지랄",
+        "닥치",
+        "개새",
+        "엿먹",
+        "씨발",
+        "꺼져",
+        "놈",
+        "년",
+        "sex",
+        "fuck",
+        "shit",
+        "ass",
+      ];
+
+      function validateNickname(name) {
+        const cleanName = name.trim();
+        if (cleanName.length === 0) {
+          alert("닉네임을 입력해 주세요!");
+          return false;
+        }
+        if (cleanName.length > 8) {
+          alert("닉네임은 8자 이내로 입력해주세요!");
+          return false;
+        }
+        const onlyConsonantsOrVowels = /^[ㄱ-ㅎㅏ-ㅣ]+$/;
+        if (onlyConsonantsOrVowels.test(cleanName)) {
+          alert("자음이나 모음만으로는 닉네임을 만들 수 없습니다.");
+          return false;
+        }
+        const lowerName = cleanName.toLowerCase();
+        for (let word of forbiddenWords) {
+          if (lowerName.includes(word)) {
+            alert("사용할 수 없는 부적절한 단어가 포함되어 있습니다.");
+            return false;
+          }
+        }
+        return true;
+      }
+
+      function loadLeaderboards() {
+        try {
+          let data = localStorage.getItem("math_survival_leaderboard");
+          if (!data) {
+            const initialBoard = { 1: [], 2: [], 3: [], 4: [] };
+            localStorage.setItem(
+              "math_survival_leaderboard",
+              JSON.stringify(initialBoard),
+            );
+            return initialBoard;
+          }
+          return JSON.parse(data);
+        } catch (e) {
+          return { 1: [], 2: [], 3: [], 4: [] };
+        }
+      }
+
+      function saveScoreToLeaderboard(grade, name, score) {
+        try {
+          if (score <= 0) return;
+          let board = loadLeaderboards();
+          if (!board[grade]) board[grade] = [];
+
+          const dateStr = new Date()
+            .toISOString()
+            .slice(2, 10)
+            .replace(/-/g, ".");
+          let existingIndex = board[grade].findIndex(
+            (item) => item.name === name,
+          );
+
+          if (existingIndex !== -1) {
+            if (score > board[grade][existingIndex].score) {
+              board[grade][existingIndex].score = score;
+              board[grade][existingIndex].date = dateStr;
+            }
+          } else {
+            board[grade].push({ name: name, score: score, date: dateStr });
+          }
+
+          board[grade].sort((a, b) => b.score - a.score);
+          board[grade] = board[grade].slice(0, 5);
+          localStorage.setItem(
+            "math_survival_leaderboard",
+            JSON.stringify(board),
+          );
+        } catch (e) {
+          console.error("Leaderboard save error:", e);
+        }
+      }
+
+      const savedLastName = localStorage.getItem("math_survival_last_name");
+      if (savedLastName) {
+        document.getElementById("playerNameInput").value = savedLastName;
+      }
+
+      function openHelp() {
+        document.getElementById("helpModal").style.display = "block";
+      }
+      function closeHelp() {
+        document.getElementById("helpModal").style.display = "none";
+      }
+      function openAugHelp() {
+        document.getElementById("augModal").style.display = "block";
+      }
+      function closeAugHelp() {
+        document.getElementById("augModal").style.display = "none";
+      }
+
+      function openRank() {
+        switchRankTab(selectedGrade);
+        document.getElementById("rankModal").style.display = "block";
+      }
+      function closeRank() {
+        document.getElementById("rankModal").style.display = "none";
+      }
+
+      function switchRankTab(grade) {
+        activeRankTab = grade;
+        document
+          .querySelectorAll("#rankTabGroup .rank-tab")
+          .forEach((b) => b.classList.remove("active"));
+        document.getElementById(`rtab-${grade}`).classList.add("active");
+
+        const board = loadLeaderboards();
+        const list = board[grade] || [];
+        const tbody = document.getElementById("rankTableBody");
+        tbody.innerHTML = "";
+
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" style="color:#94a3b8; padding: 20px;">등록된 기록이 없습니다. 첫 번째 클리어 주인공이 되어보세요!</td></tr>`;
+          return;
+        }
+
+        list.forEach((item, index) => {
+          const tr = document.createElement("tr");
+          let rankBadge = index + 1;
+          if (index === 0) rankBadge = "🥇 1";
+          else if (index === 1) rankBadge = "🥈 2";
+          else if (index === 2) rankBadge = "🥉 3";
+
+          tr.innerHTML = `
+                    <td style="font-weight:bold;">${rankBadge}</td>
+                    <td style="color:#38bdf8;">${item.name}</td>
+                    <td style="color:#facc15; font-weight:bold;">${item.score.toLocaleString()}</td>
+                    <td style="color:#94a3b8; font-size:12px;">${item.date}</td>
+                `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      function selectGrade(g) {
+        selectedGrade = g;
+        document
+          .querySelectorAll("#gradeGroup button")
+          .forEach((b) => b.classList.remove("active"));
+        document.getElementById(`grade-${g}`).classList.add("active");
+      }
+
+      function selectChar(c) {
+        selectedChar = c;
+        document
+          .querySelectorAll("#charGroup button")
+          .forEach((b) => b.classList.remove("active"));
+        document.getElementById(`char-${c}`).classList.add("active");
+      }
+
+      function promptPlayerMode() {
+        document.getElementById("nameModal").style.display = "block";
+      }
+
+      function confirmStartGame(anonymous) {
+        isAnonymousMode = anonymous;
+        if (anonymous) {
+          currentPlayerName = "익명";
+        } else {
+          let inputName = document.getElementById("playerNameInput").value;
+          if (!validateNickname(inputName)) return;
+          currentPlayerName = inputName.trim();
+          localStorage.setItem("math_survival_last_name", currentPlayerName);
+        }
+        document.getElementById("nameModal").style.display = "none";
+        startGameDirectly();
+      }
+
+      function selectAmmo(num) {
+        currentAmmo = num;
+        document.getElementById("ammoDisplay").innerText = `[ ${num} ]`;
+        document
+          .querySelectorAll(".num-btn")
+          .forEach((b) => b.classList.remove("selected"));
+        const btn = document.getElementById(`num-${num}`);
+        if (btn) btn.classList.add("selected");
+      }
+
+      const keys = {};
+      window.addEventListener("keydown", (e) => {
+        keys[e.key] = true;
+        keys[e.code] = true;
+
+        let num = null;
+        if (e.key >= "1" && e.key <= "9") {
+          num = parseInt(e.key);
+        } else if (e.code.startsWith("Numpad") && e.code.length === 7) {
+          let parsed = parseInt(e.code.replace("Numpad", ""));
+          if (parsed >= 1 && parsed <= 9) num = parsed;
+        }
+        if (num !== null) selectAmmo(num);
+
+        if (
+          (e.key === "p" || e.key === "P") &&
+          isRunning &&
+          player.hp > 0 &&
+          elapsedTime < MAX_GAME_TIME
+        ) {
+          if (
+            document.getElementById("levelUpModal").style.display !== "block"
+          ) {
+            togglePause();
+          }
+        }
+        if (
+          (e.key === "r" || e.key === "R") &&
+          isRunning &&
+          (player.hp <= 0 || elapsedTime >= MAX_GAME_TIME)
+        ) {
+          startGameDirectly();
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        keys[e.key] = false;
+        keys[e.code] = false;
+      });
+
+      let player,
+        bullets,
+        enemies,
+        expGems,
+        explosions,
+        floatingTexts,
+        isRunning = false,
+        isPaused = false;
+      let lastShoot = 0,
+        lastSpawn = 0;
+      let camera = { x: 0, y: 0 };
+
+      const SKILLS = [
+        {
+          id: "chainExplosive",
+          icon: "💣",
+          title: "연쇄 정답 폭발",
+          desc: "적 처치 시 가장 가까운 적 1마리를 함께 제거하고 점수에 반영합니다.",
+          apply: () => (player.hasChainExplosion = true),
+        },
+        {
+          id: "moveSpeed",
+          icon: "👟",
+          title: "순발력 증가",
+          desc: "이동 속도가 15% 상승합니다.",
+          apply: () => (player.speed *= 1.15),
+        },
+        {
+          id: "heal",
+          icon: "❤️",
+          title: "체력 보충",
+          desc: "체력을 30 회복합니다.",
+          apply: () => (player.hp = Math.min(player.maxHp, player.hp + 30)),
+        },
+        {
+          id: "shield",
+          icon: "⭐",
+          title: "질문!",
+          desc: "적으로부터 1회 보호해주는 보호막을 생성합니다. 보호막에 닿은 적은 사라집니다.",
+          apply: () => (player.hasShield = true),
+        },
+        {
+          id: "conditionUp",
+          icon: "🥤",
+          title: "컨디션 up!",
+          desc: "최대 체력이 25 증가하고 체력을 25 회복합니다.",
+          // [1-3 수정] 최대 체력 초과 회복 방지
+          apply: () => {
+            player.maxHp += 25;
+            player.hp = Math.min(player.maxHp, player.hp + 25);
+          },
+        },
+      ];
+
+      function generateMathProblem(grade) {
+        let num1, num2, answer, text;
+
+        if (grade === 1) {
+          if (Math.random() < 0.6) {
+            answer = Math.floor(Math.random() * 9) + 1;
+            num1 = Math.floor(Math.random() * answer);
+            num2 = answer - num1;
+            text = `${num1} + ? = ${answer}`;
+            answer = num2;
+          } else {
+            num1 = Math.floor(Math.random() * 8) + 2;
+            answer = Math.floor(Math.random() * (num1 - 1)) + 1;
+            num2 = num1 - answer;
+            text = `${num1} - ? = ${num2}`;
+          }
+        } else if (grade === 2) {
+          if (Math.random() < 0.5) {
+            num1 = Math.floor(Math.random() * 8) + 2;
+            answer = Math.floor(Math.random() * 9) + 1;
+            let total = num1 * answer;
+            text = `${num1} × ? = ${total}`;
+          } else {
+            num1 = Math.floor(Math.random() * 15) + 5;
+            answer = Math.floor(Math.random() * 9) + 1;
+            let total = num1 + answer;
+            text = `${num1} + ? = ${total}`;
+          }
+        } else if (grade === 3) {
+          if (Math.random() < 0.5) {
+            answer = Math.floor(Math.random() * 9) + 1;
+            num2 = Math.floor(Math.random() * 8) + 2;
+            num1 = answer * num2;
+            text = `${num1} ÷ ${num2} = ?`;
+          } else {
+            answer = Math.floor(Math.random() * 9) + 1;
+            num1 = Math.floor(Math.random() * 20) + 10;
+            let result = num1 - answer;
+            text = `${num1} - ? = ${result}`;
+          }
+        } else {
+          let type = Math.floor(Math.random() * 4);
+          answer = Math.floor(Math.random() * 9) + 1;
+
+          if (type === 0) {
+            num1 = Math.floor(Math.random() * 800) + 100;
+            let res = num1 + answer;
+            text = `${num1} + ? = ${res}`;
+          } else if (type === 1) {
+            num1 = Math.floor(Math.random() * 800) + 100;
+            let res = num1 - answer;
+            text = `${num1} - ? = ${res}`;
+          } else if (type === 2) {
+            num1 = Math.floor(Math.random() * 40) + 15;
+            let res = num1 * answer;
+            text = `${num1} × ? = ${res}`;
+          } else {
+            num2 = Math.floor(Math.random() * 30) + 12;
+            num1 = answer * num2;
+            text = `${num1} ÷ ${num2} = ?`;
+          }
+        }
+
+        return { text: text, answer: answer };
+      }
+
+      function startGameDirectly() {
+        let baseHp = selectedChar === "plus" ? 150 : 100;
+        let baseSpeed = selectedChar === "plus" ? 4.2 : 3.6;
+        let baseDelay = selectedChar === "multi" ? 220 : 320;
+        // [1-1 수정] 올라운더(solver) 관통 1회 부여
+        let basePierce = selectedChar === "solver" ? 1 : 0;
+
+        player = {
+          x: 0,
+          y: 0,
+          size: 14,
+          speed: baseSpeed,
+          hp: baseHp,
+          maxHp: baseHp,
+          score: 0,
+          shootDelay: baseDelay,
+          shotCount: 1,
+          pierce: basePierce,
+          level: 1,
+          exp: 0,
+          maxExp: 20,
+          hasChainExplosion: false,
+          hasShield: false,
+          invincibleUntil: 0,
+        };
+
+        bullets = [];
+        enemies = [];
+        expGems = [];
+        explosions = [];
+        floatingTexts = [];
+        gameStartTime = performance.now();
+        pauseStartTime = 0;
+        elapsedTime = 0;
+        lastShoot = 0;
+        lastSpawn = 0;
+
+        document.getElementById("startScreen").style.display = "none";
+        document.getElementById("nameModal").style.display = "none";
+        document.getElementById("helpModal").style.display = "none";
+        document.getElementById("augModal").style.display = "none";
+        document.getElementById("rankModal").style.display = "none";
+        document.getElementById("gameOverOverlay").style.display = "none";
+        document.getElementById("gameClearOverlay").style.display = "none";
+        document.getElementById("levelUpModal").style.display = "none";
+        document.getElementById("pauseModal").style.display = "none";
+
+        document.getElementById("playerDisplay").innerText = currentPlayerName;
+        document.getElementById("ui").style.display = "block";
+        document.getElementById("numpadContainer").style.display = "flex";
+
+        selectAmmo(1);
+        isRunning = true;
+        isPaused = false;
+        requestAnimationFrame(gameLoop);
+      }
+
+      function returnToMain() {
+        isRunning = false;
+        isPaused = false;
+        document.getElementById("gameOverOverlay").style.display = "none";
+        document.getElementById("gameClearOverlay").style.display = "none";
+        document.getElementById("pauseModal").style.display = "none";
+        document.getElementById("ui").style.display = "none";
+        document.getElementById("numpadContainer").style.display = "none";
+        document.getElementById("startScreen").style.display = "block";
+      }
+
+      // [1-2 수정] 일시정지 시간 보정
+      function togglePause() {
+        if (!isRunning || player.hp <= 0 || elapsedTime >= MAX_GAME_TIME)
+          return;
+        isPaused = !isPaused;
+        document.getElementById("pauseModal").style.display = isPaused
+          ? "block"
+          : "none";
+
+        if (isPaused) {
+          pauseStartTime = performance.now();
+        } else {
+          const pausedDuration = performance.now() - pauseStartTime;
+          gameStartTime += pausedDuration;
+          requestAnimationFrame(gameLoop);
+        }
+      }
+
+      function spawnEnemy() {
+        const angle = Math.random() * Math.PI * 2;
+        const problem = generateMathProblem(selectedGrade);
+        let enemySpeed =
+          selectedGrade === 4
+            ? 1.5 + Math.random() * 0.4
+            : 0.55 + Math.random() * 0.25;
+
+        enemies.push({
+          id: Math.random().toString(36).slice(2),
+          x: player.x + Math.cos(angle) * 520,
+          y: player.y + Math.sin(angle) * 520,
+          size: 18,
+          speed: enemySpeed,
+          problemText: problem.text,
+          answer: problem.answer,
+          color: selectedGrade === 4 ? "#ef4444" : "#f43f5e",
+        });
+      }
+
+      function triggerExplosion(x, y) {
+        if (explosions.length < 25) {
+          explosions.push({ x: x, y: y, radius: 2, maxRadius: 38, alpha: 1 });
+        }
+      }
+
+      function addFloatingText(x, y, text) {
+        if (floatingTexts.length < 18) {
+          floatingTexts.push({ x: x, y: y, text: text, alpha: 1, vy: -1.3 });
+        }
+      }
+
+      function update(now) {
+        if (isPaused) return;
+
+        elapsedTime = (now - gameStartTime) / 1000;
+        let remaining = Math.max(0, MAX_GAME_TIME - elapsedTime);
+        let mins = Math.floor(remaining / 60);
+        let secs = Math.floor(remaining % 60);
+        document.getElementById("timerDisplay").innerText =
+          `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+
+        if (keys["w"] || keys["W"] || keys["ㅈ"] || keys["ArrowUp"])
+          player.y -= player.speed;
+        if (keys["s"] || keys["S"] || keys["ㄴ"] || keys["ArrowDown"])
+          player.y += player.speed;
+        if (keys["a"] || keys["A"] || keys["ㅁ"] || keys["ArrowLeft"])
+          player.x -= player.speed;
+        if (keys["d"] || keys["D"] || keys["ㅇ"] || keys["ArrowRight"])
+          player.x += player.speed;
+
+        camera.x = player.x - canvas.width / 2;
+        camera.y = player.y - canvas.height / 2;
+
+        if (now - lastShoot > player.shootDelay && enemies.length > 0) {
+          let nearest = enemies[0];
+          let minDist = Math.hypot(nearest.x - player.x, nearest.y - player.y);
+          for (let e of enemies) {
+            let d = Math.hypot(e.x - player.x, e.y - player.y);
+            if (d < minDist) {
+              minDist = d;
+              nearest = e;
+            }
+          }
+
+          const baseAngle = Math.atan2(
+            nearest.y - player.y,
+            nearest.x - player.x,
+          );
+          let spread = 0.2;
+
+          for (let k = 0; k < player.shotCount; k++) {
+            let angle = baseAngle + (k - (player.shotCount - 1) / 2) * spread;
+            bullets.push({
+              x: player.x,
+              y: player.y,
+              vx: Math.cos(angle) * 7.8,
+              vy: Math.sin(angle) * 7.8,
+              value: currentAmmo,
+              size: 6,
+              pierceLeft: player.pierce, // [1-1 수정] 관통 횟수
+              hitEnemies: new Set(), // 중복 충돌 방지
+            });
+          }
+          lastShoot = now;
+        }
+
+        let spawnDelay = selectedGrade === 4 ? 400 : 1300;
+        if (now - lastSpawn > spawnDelay) {
+          spawnEnemy();
+          lastSpawn = now;
+        }
+
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          let b = bullets[i];
+          b.x += b.vx;
+          b.y += b.vy;
+
+          if (Math.hypot(b.x - player.x, b.y - player.y) > 750) {
+            bullets.splice(i, 1);
+            continue;
+          }
+
+          let bulletRemoved = false;
+          for (let j = enemies.length - 1; j >= 0; j--) {
+            let e = enemies[j];
+            if (b.hitEnemies.has(e.id)) continue;
+
+            if (Math.hypot(e.x - b.x, e.y - b.y) < e.size + b.size) {
+              b.hitEnemies.add(e.id);
+
+              if (b.value === e.answer) {
+                triggerExplosion(e.x, e.y);
+                expGems.push({ x: e.x, y: e.y, exp: 10 });
+                player.score += 100;
+                addFloatingText(e.x, e.y - 10, "+100");
+
+                if (player.hasChainExplosion && enemies.length > 1) {
+                  let closestIdx = -1;
+                  let minDist = 999999;
+                  for (let k = 0; k < enemies.length; k++) {
+                    if (k !== j) {
+                      let dist = Math.hypot(
+                        enemies[k].x - e.x,
+                        enemies[k].y - e.y,
+                      );
+                      if (dist < minDist) {
+                        minDist = dist;
+                        closestIdx = k;
+                      }
+                    }
+                  }
+                  if (closestIdx !== -1) {
+                    let extraEnemy = enemies[closestIdx];
+                    triggerExplosion(extraEnemy.x, extraEnemy.y);
+                    expGems.push({ x: extraEnemy.x, y: extraEnemy.y, exp: 10 });
+                    player.score += 100;
+                    addFloatingText(extraEnemy.x, extraEnemy.y - 10, "+100");
+                    enemies.splice(closestIdx, 1);
+                    if (closestIdx < j) j--;
+                  }
+                }
+                enemies.splice(j, 1);
+
+                // 관통 남은 횟수가 있으면 계속 진행
+                if (b.pierceLeft > 0) {
+                  b.pierceLeft--;
+                  continue;
+                }
+              } else {
+                triggerExplosion(b.x, b.y);
+              }
+
+              bullets.splice(i, 1);
+              bulletRemoved = true;
+              break;
+            }
+          }
+          if (bulletRemoved) continue;
+        }
+
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          let e = enemies[i];
+          const angle = Math.atan2(player.y - e.y, player.x - e.x);
+          e.x += Math.cos(angle) * e.speed;
+          e.y += Math.sin(angle) * e.speed;
+
+          if (
+            Math.hypot(player.x - e.x, player.y - e.y) <
+            player.size + e.size
+          ) {
+            if (player.hasShield) {
+              player.hasShield = false;
+              triggerExplosion(e.x, e.y);
+              enemies.splice(i, 1);
+            } else if (now > player.invincibleUntil) {
+              player.hp -= 15;
+              player.invincibleUntil = now + 800;
+              enemies.splice(i, 1);
+            }
+          }
+        }
+
+        for (let i = expGems.length - 1; i >= 0; i--) {
+          let gem = expGems[i];
+          const dist = Math.hypot(player.x - gem.x, player.y - gem.y);
+          if (dist < 120) {
+            const angle = Math.atan2(player.y - gem.y, player.x - gem.x);
+            gem.x += Math.cos(angle) * 7.5;
+            gem.y += Math.sin(angle) * 7.5;
+          }
+          if (dist < player.size + 6) {
+            player.exp += gem.exp;
+            expGems.splice(i, 1);
+
+            if (player.exp >= player.maxExp) {
+              player.exp -= player.maxExp;
+              player.level++;
+              player.maxExp = Math.floor(player.maxExp * 1.25);
+              showLevelUpModal();
+            }
+          }
+        }
+
+        for (let i = explosions.length - 1; i >= 0; i--) {
+          let ex = explosions[i];
+          ex.radius += 3.2;
+          ex.alpha -= 0.08;
+          if (ex.alpha <= 0) explosions.splice(i, 1);
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          let ft = floatingTexts[i];
+          ft.y += ft.vy;
+          ft.alpha -= 0.03;
+          if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+        }
+
+        document.getElementById("score").innerText = player.score;
+        document.getElementById("level").innerText = player.level;
+        document.getElementById("hpText").innerText =
+          `${Math.max(0, player.hp)}/${player.maxHp}`;
+        document.getElementById("shieldText").innerText = player.hasShield
+          ? "[⭐ 보호막]"
+          : "";
+        document.getElementById("hpBar").style.width =
+          `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+        document.getElementById("expBar").style.width =
+          `${Math.min(100, (player.exp / player.maxExp) * 100)}%`;
+      }
+
+      // [1-2 수정] 레벨업 모달 표시 시에도 일시정지 시간 기록/보정
+      function showLevelUpModal() {
+        isPaused = true;
+        pauseStartTime = performance.now();
+        const skillList = document.getElementById("skillList");
+        skillList.innerHTML = "";
+
+        SKILLS.forEach((skill) => {
+          const card = document.createElement("div");
+          card.className = "skill-card";
+          card.innerHTML = `
+                    <div class="skill-icon">${skill.icon}</div>
+                    <div class="skill-info">
+                        <div class="skill-title">${skill.title}</div>
+                        <div class="skill-desc">${skill.desc}</div>
+                    </div>
+                `;
+          card.onclick = () => {
+            skill.apply();
+            document.getElementById("levelUpModal").style.display = "none";
+            gameStartTime += performance.now() - pauseStartTime;
+            isPaused = false;
+            requestAnimationFrame(gameLoop);
+          };
+          skillList.appendChild(card);
+        });
+
+        document.getElementById("levelUpModal").style.display = "block";
+      }
+
+      function draw(now) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 배경 방사형 그라데이션
+        const bgGrad = ctx.createRadialGradient(
+          canvas.width / 2,
+          canvas.height / 2,
+          40,
+          canvas.width / 2,
+          canvas.height / 2,
+          520,
+        );
+        bgGrad.addColorStop(0, "#13203d");
+        bgGrad.addColorStop(1, "#090e1a");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        if (now < player.invincibleUntil) {
+          ctx.fillStyle = "rgba(239, 68, 68, 0.14)";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // 네온 그리드
+        ctx.save();
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+        ctx.lineWidth = 1;
+        const gridSize = 50;
+        const startX = -(camera.x % gridSize);
+        const startY = -(camera.y % gridSize);
+
+        for (let x = startX; x < canvas.width; x += gridSize) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvas.height);
+          ctx.stroke();
+        }
+        for (let y = startY; y < canvas.height; y += gridSize) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvas.width, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(-camera.x, -camera.y);
+
+        // 경험치 보석
+        for (let gem of expGems) {
+          ctx.save();
+          ctx.shadowColor = "#38bdf8";
+          ctx.shadowBlur = 10;
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath();
+          ctx.arc(gem.x, gem.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 폭발 이펙트
+        for (let ex of explosions) {
+          ctx.strokeStyle = `rgba(250, 204, 21, ${ex.alpha})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(ex.x, ex.y, ex.radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // 플레이어
+        ctx.save();
+        ctx.shadowColor = now < player.invincibleUntil ? "#facc15" : "#38bdf8";
+        ctx.shadowBlur = 18;
+        ctx.fillStyle =
+          now < player.invincibleUntil && Math.floor(now / 80) % 2 === 0
+            ? "#facc15"
+            : "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (player.hasShield) {
+          ctx.save();
+          ctx.strokeStyle = "#67e8f9";
+          ctx.shadowColor = "#38bdf8";
+          ctx.shadowBlur = 12;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(player.x, player.y, player.size + 6, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.fillStyle = "#facc15";
+        ctx.font = "bold 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(
+          `탄환 [${currentAmmo}]`,
+          player.x,
+          player.y - player.size - 10,
+        );
+
+        // 탄환
+        for (let b of bullets) {
+          ctx.save();
+          ctx.shadowColor = "#facc15";
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = "#facc15";
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.size + 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "bold 11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(b.value, b.x, b.y);
+        }
+
+        // 적 및 수식 배지
+        for (let e of enemies) {
+          ctx.save();
+          ctx.shadowColor = e.color;
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = e.color;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, e.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(e.x - 48, e.y - e.size - 24, 96, 21, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = "bold 11.5px monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(e.problemText, e.x, e.y - e.size - 13);
+        }
+
+        // 플로팅 점수 텍스트
+        for (let ft of floatingTexts) {
+          ctx.fillStyle = `rgba(250, 204, 21, ${ft.alpha})`;
+          ctx.font = "bold 14px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+
+        ctx.restore();
+      }
+
+      function gameLoop(now) {
+        if (!isRunning) return;
+
+        if (elapsedTime >= MAX_GAME_TIME) {
+          saveScoreToLeaderboard(
+            selectedGrade,
+            currentPlayerName,
+            player.score,
+          );
+          document.getElementById("clearScoreText").innerText =
+            `최종 점수: ${player.score} (${currentPlayerName})`;
+          document.getElementById("gameClearOverlay").style.display = "block";
+        } else if (player.hp > 0) {
+          update(now);
+          draw(now);
+          if (!isPaused) requestAnimationFrame(gameLoop);
+        } else {
+          document.getElementById("failScoreText").innerText =
+            `획득 점수: ${player.score} (${currentPlayerName})`;
+          document.getElementById("gameOverOverlay").style.display = "block";
+        }
+      }
+    </script>
+  </body>
+</html>
